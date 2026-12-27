@@ -105,7 +105,9 @@ A server script in your game records when players join, leave and buy, then send
 
 ## Contributing
 
-Issues and pull requests are welcome. Before sending one, run this in `server/`:
+Pouls gets better with its users: an English dashboard, new charts, fixes. Ask your agent to build your idea and propose it here; [AGENTS.md](AGENTS.md) explains how. You can also open an [issue](https://github.com/Pas2bol68/pouls/issues) for a bug or an idea.
+
+Before sending a pull request, run this in `server/`:
 
 ```bash
 npm test

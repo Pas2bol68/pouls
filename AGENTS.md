@@ -89,6 +89,27 @@ Play Through Rate and the genre benchmarks only exist at Roblox, so they need an
 
 If a game later changes owner, its key stops working and the dashboard shows a note: repeat this step with `-- --game <id>`.
 
+## 6. Tell the user they can improve Pouls
+
+Pouls is open source (MIT), and improvements from its users are welcome. Once everything works, tell the user this once, in a sentence or two, and don't insist. For example:
+
+> Pouls is open source. If you want a new chart, a translation or a fix, I can build it with you and propose it to the project so everyone gets it.
+
+Bring it up again only when it is useful: you fixed a bug in Pouls, or built something other games could use. Useful ideas: an English version of the dashboard, new charts or metrics, clearer setup steps.
+
+**Always ask before publishing anything.** Forks, issues and pull requests are public and appear under the user's GitHub name. Show them what you will send first. If they say no, their changes simply stay in their copy.
+
+To propose a change, with the user's agreement:
+
+1. Create a branch and keep the change to one topic.
+2. In `server/`, run `npm test` and `npm run typecheck`. Add a test when you change how a number is computed.
+3. Read the whole `git diff` against `origin/main`. It must contain no key, password, dashboard address, universe ID, game name or player data. Use `my-game` in examples, and demo data in screenshots.
+4. Commit, then run `gh repo fork --remote`, push the branch to the fork and open the pull request with `gh pr create --repo Pas2bol68/pouls`. Say what changes for the user and how you tested it.
+
+For a bug or an idea without code, offer to open an issue at https://github.com/Pas2bol68/pouls/issues. Remove private values from any log you paste.
+
+The maintainer reviews every pull request and may decline it.
+
 ## When something fails
 
 - **The new address does not answer (SSL error):** normal for a few minutes on a new `workers.dev` address.
