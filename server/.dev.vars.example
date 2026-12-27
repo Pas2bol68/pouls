@@ -1,0 +1,5 @@
+GAME_KEYS={"my-game":"dev-key"}
+ROBLOX_API_KEYS={}
+USER_SALT=dev-salt
+DASHBOARD_PASSWORD=dev
+SESSION_SECRET=dev-secret

@@ -1,0 +1,8 @@
+node_modules/
+.wrangler/
+.DS_Store
+# Your deployment and your secrets: never commit these
+.dev.vars
+.prod-secrets.json
+wrangler.local.jsonc
+roblox/generated/

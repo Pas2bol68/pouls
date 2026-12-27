@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pouls · analytics</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23ff7a3d'/%3E%3Cpath d='M4 17h6l3-7 5 13 3-6h7' fill='none' stroke='%23140f0c' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <aside class="side">
+    <div class="brand">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="var(--accent)"/><path d="M4 17h6l3-7 5 13 3-6h7" fill="none" stroke="#140f0c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>Pouls</span><em>Analytics</em>
+    </div>
+    <div class="game">
+      <div class="game-icon" id="game-icon"></div>
+      <div>
+        <div class="game-name" id="game-name">—</div>
+        <label class="game-switch">Changer de jeu <select id="game-select" aria-label="Changer de jeu"></select></label>
+      </div>
+    </div>
+    <div class="live"><span class="pulse"></span><b id="live-online">—</b> en ligne <span class="muted" id="live-when">à l'instant</span></div>
+    <button class="dau-link" id="dau-link"><b id="dau-yesterday">—</b> joueurs actifs hier</button>
+    <nav>
+      <a class="nav active" href="#"><svg viewBox="0 0 20 20"><path d="M3 3h6v6H3zM11 3h6v6h-6zM3 11h6v6H3zM11 11h6v6h-6z"/></svg>Résumé</a>
+    </nav>
+    <div class="side-foot">
+      <button class="link" id="forget-open">Droit à l'oubli</button>
+      <button class="link" id="logout">Se déconnecter</button>
+    </div>
+  </aside>
+
+  <main>
+    <header class="top">
+      <div>
+        <h1 id="title">—</h1>
+        <div class="computed" id="computed"></div>
+      </div>
+      <div class="top-right">
+        <button class="notes-badge" id="notes-badge" hidden></button>
+        <div class="seg" id="period">
+          <button data-period="day" class="on">Jour</button><button data-period="7d">7 j</button><button data-period="30d">30 j</button>
+        </div>
+      </div>
+    </header>
+    <div class="notes-pop" id="notes-pop" hidden></div>
+    <div class="subbar">
+      <div class="tabs" id="view-tabs">
+        <button data-view="yesterday" class="on"><b>Hier</b><span id="tab-yesterday"></span></button>
+        <button data-view="today"><b>Aujourd'hui</b><span id="tab-today"></span></button>
+      </div>
+      <div class="context" id="context"></div>
+    </div>
+    <section class="cards" id="cards"></section>
+  </main>
+
+  <div class="modal" id="modal" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="m-title">
+      <header class="m-head">
+        <div><div class="eyebrow" id="m-group">Rétention</div><h2 id="m-title">—</h2></div>
+        <div class="m-tools"><span class="muted kbd-hint">← → pour passer d'une mesure à l'autre</span><button class="close" id="m-close" aria-label="Fermer">✕</button></div>
+      </header>
+      <div class="m-body">
+        <nav class="m-list" id="m-list"></nav>
+        <section class="m-center" id="m-center"></section>
+        <section class="m-right" id="m-right"></section>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal small" id="forget" hidden>
+    <form class="sheet" id="forget-form">
+      <h2>Droit à l'oubli</h2>
+      <p class="muted">Supprime toutes les sessions et tous les achats d'un joueur pour le jeu affiché. Irréversible.</p>
+      <label>Identifiant Roblox (UserId)<input id="forget-id" inputmode="numeric" pattern="[0-9]+" required></label>
+      <div class="row"><button type="button" class="ghost" id="forget-cancel">Annuler</button><button type="submit" class="danger">Supprimer</button></div>
+      <p class="muted" id="forget-result"></p>
+    </form>
+  </div>
+
+  <div class="login" id="login" hidden>
+    <form class="sheet" id="login-form">
+      <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="var(--accent)"/><path d="M4 17h6l3-7 5 13 3-6h7" fill="none" stroke="#140f0c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Pouls</span></div>
+      <label>Mot de passe<input type="password" id="login-pw" autocomplete="current-password" required></label>
+      <button type="submit">Entrer</button>
+      <p class="error" id="login-error"></p>
+    </form>
+  </div>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

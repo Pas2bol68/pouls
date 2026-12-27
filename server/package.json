@@ -1,0 +1,29 @@
+{
+  "name": "pouls",
+  "version": "1.0.0",
+  "description": "Real-time analytics for Roblox games, on your own Cloudflare account",
+  "scripts": {
+    "setup": "node scripts/setup.mjs",
+    "roblox-key": "node scripts/roblox-key.mjs",
+    "deploy": "wrangler deploy -c wrangler.local.jsonc",
+    "demo": "wrangler d1 migrations apply pouls --local && wrangler dev --port 8787",
+    "demo:data": "node scripts/seed.ts http://localhost:8787 dev-key",
+    "test": "vitest run",
+    "typecheck": "tsc"
+  },
+  "license": "MIT",
+  "type": "module",
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "^1.11.3",
+    "@cloudflare/workers-types": "^5.20261210.1",
+    "@vitest/runner": "^4.1.12",
+    "@vitest/snapshot": "^4.1.12",
+    "typescript": "^7.0.2",
+    "vitest": "^4.1.12",
+    "wrangler": "^4.173.1"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=22.18"
+  }
+}
