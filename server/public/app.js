@@ -13,6 +13,7 @@ const state = {
 async function api(path, init) {
   const res = await fetch(`/api${path}`, init);
   if (res.status === 401) { showLogin(); throw new Error("login"); }
+  if (res.status === 503) $("computed").textContent = "Limite gratuite Cloudflare atteinte : retour à minuit UTC.";
   if (!res.ok) throw new Error(`${res.status}`);
   return res.json();
 }
@@ -273,9 +274,21 @@ async function boot() {
   await loadSummary();
 }
 
-setInterval(async () => {
-  if (!state.game || !$("login").hidden) return;
-  try { await loadSummary(); if (!$("modal").hidden) renderList(); } catch { /* next tick */ }
-}, 60_000);
+// Players online every minute, all figures every 5 minutes (15 for "today",
+// which costs the most database reads), nothing while the tab is hidden.
+async function refresh() {
+  if (document.hidden || !state.game || !$("login").hidden) return;
+  try {
+    const every = state.period === "day" && state.view === "today" ? 900 : 300;
+    if (Date.now() / 1000 - (state.summary?.computedAt ?? 0) < every - 10) {
+      $("live-online").textContent = fmtInt((await api(`/live?${gq()}`)).online);
+      return;
+    }
+    await loadSummary();
+    if (!$("modal").hidden) renderList();
+  } catch { /* next tick */ }
+}
+setInterval(refresh, 60_000);
+document.addEventListener("visibilitychange", refresh);
 
 boot().catch(() => {});

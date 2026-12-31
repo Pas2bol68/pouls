@@ -91,11 +91,11 @@ describe("api", () => {
     expect(body.today.cutoffHour).toBe(14);
   });
 
-  it("live counts recent heartbeats only", async () => {
-    await ingest(batch([{ t: "hb", ts: NOW - 30, players: 4 }]));
-    await ingest(batch([{ t: "hb", ts: NOW - 60, players: 2 }], { server: "srv-2" }));
-    await ingest(batch([{ t: "hb", ts: NOW - 900, players: 9 }], { server: "srv-3" }));
-    expect(await (await api(`/api/live?${q}`)).json()).toEqual({ online: 6 });
+  it("live counts players in a session on servers that still answer", async () => {
+    await ingest(batch([{ t: "start", u: 1, ts: NOW - 600 }, { t: "start", u: 2, ts: NOW - 60 }, { t: "hb", ts: NOW - 30, players: 2 }]));
+    await play(3, NOW - 900, 5);
+    await ingest(batch([{ t: "start", u: 4, ts: NOW - 2000 }, { t: "hb", ts: NOW - 900, players: 1 }], { server: "srv-3" }));
+    expect(await (await api(`/api/live?${q}`)).json()).toEqual({ online: 2 });
   });
 
   it("notes report orphan sessions and dropped events", async () => {

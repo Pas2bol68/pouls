@@ -1,4 +1,5 @@
 import { type Env, gameKey, getGame, hashUser, timingSafeEqual } from "./config";
+import { SEEN_EVERY } from "./sessions";
 import { dayOf } from "./time";
 
 const DEVICES = new Set(["phone", "tablet", "desktop", "console", "unknown"]);
@@ -64,7 +65,8 @@ export async function handleIngest(req: Request, env: Env): Promise<Response> {
             `INSERT INTO players (game_id, user_hash, first_day, country) VALUES (?, ?, ?, ?)
              ON CONFLICT (game_id, user_hash) DO UPDATE SET
                first_day = COALESCE(players.first_day, excluded.first_day),
-               country = excluded.country`,
+               country = excluded.country
+             WHERE (players.first_day IS NULL AND excluded.first_day IS NOT NULL) OR players.country <> excluded.country`,
           ).bind(game, uh, isNew ? dayOf(ts) : null, country),
           db.prepare(
             `INSERT OR IGNORE INTO sessions (id, game_id, user_hash, server_id, start_ts, last_seen_ts, place_version, device, country, is_new)
@@ -79,8 +81,8 @@ export async function handleIngest(req: Request, env: Env): Promise<Response> {
         const device = str(e.device, 16);
         if (!uh || !device || !DEVICES.has(device)) break;
         stmts.push(
-          db.prepare("UPDATE players SET device = ? WHERE game_id = ? AND user_hash = ?").bind(device, game, uh),
-          db.prepare("UPDATE sessions SET device = ? WHERE game_id = ? AND server_id = ? AND user_hash = ? AND end_ts IS NULL").bind(device, game, server, uh),
+          db.prepare("UPDATE players SET device = ?1 WHERE game_id = ?2 AND user_hash = ?3 AND device <> ?1").bind(device, game, uh),
+          db.prepare("UPDATE sessions SET device = ?1 WHERE game_id = ?2 AND server_id = ?3 AND user_hash = ?4 AND end_ts IS NULL AND device <> ?1").bind(device, game, server, uh),
         );
         break;
       }
@@ -112,12 +114,10 @@ export async function handleIngest(req: Request, env: Env): Promise<Response> {
       }
       case "hb": {
         const ts = validTs(e.ts);
-        const players = num(e.players);
-        if (ts === undefined || players === undefined || players < 0) break;
+        if (ts === undefined) break;
         stmts.push(
-          db.prepare("INSERT OR IGNORE INTO heartbeats (game_id, server_id, ts, players, place_version) VALUES (?, ?, ?, ?, ?)")
-            .bind(game, server, ts, Math.trunc(players), version),
-          db.prepare("UPDATE sessions SET last_seen_ts = MAX(last_seen_ts, ?) WHERE game_id = ? AND server_id = ? AND end_ts IS NULL").bind(ts, game, server),
+          db.prepare("UPDATE sessions SET last_seen_ts = ?1 WHERE game_id = ?2 AND server_id = ?3 AND end_ts IS NULL AND last_seen_ts <= ?1 - ?4")
+            .bind(ts, game, server, SEEN_EVERY),
         );
         noteVersion(ts);
         break;

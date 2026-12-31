@@ -3,7 +3,7 @@ import { grid, type GridKind } from "./grids";
 import { compare, DELTA_KIND, finishedDay, type MetricId, type OwnMetric, periodMetrics } from "./metrics";
 import { notes } from "./notes";
 import { syncRoblox } from "./roblox";
-import { closeOrphans } from "./sessions";
+import { closeOrphans, SILENT_AFTER } from "./sessions";
 import { addDays, dayOf, dayStart } from "./time";
 
 const CARD_ORDER: MetricId[] = ["playtime", "d1", "d7", "conversion", "arppu", "ptr"];
@@ -52,11 +52,11 @@ async function ptrCard(env: Env, game: string) {
   };
 }
 
+/** Players in a session right now, on servers still sending heartbeats. */
 async function online(env: Env, game: string, now: number): Promise<number> {
   const r = await env.DB.prepare(
-    `SELECT COALESCE(SUM(players), 0) AS n FROM heartbeats h
-     WHERE game_id = ?1 AND ts >= ?2 - 120 AND ts <= ?2
-       AND ts = (SELECT MAX(ts) FROM heartbeats h2 WHERE h2.game_id = h.game_id AND h2.server_id = h.server_id AND h2.ts <= ?2)`,
+    `SELECT COUNT(DISTINCT user_hash) AS n FROM sessions INDEXED BY sessions_game_end
+     WHERE game_id = ?1 AND end_ts IS NULL AND start_ts <= ?2 AND last_seen_ts >= ?2 - ${SILENT_AFTER}`,
   ).bind(game, now).first<{ n: number }>();
   return r?.n ?? 0;
 }

@@ -93,8 +93,7 @@ describe("grid", () => {
 
   it("heatmap buckets by UTC weekday and hour", async () => {
     // 2026-12-10 is a Thursday. One server with 6 players for the whole 14:00 hour.
-    const hbs = Array.from({ length: 60 }, (_, i) => ({ t: "hb", ts: DAY0 + 14 * H + i * 60, players: 6 }));
-    await ingest(batch(hbs));
+    for (let u = 1; u <= 6; u++) await play(u, DAY0 + 14 * H, 60);
     const g = await grid(env, G, "heatmap", {}, DAY0 + D);
     expect(g.rows.map((r) => r.label)).toEqual(["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"]);
     expect(g.columns).toHaveLength(24);

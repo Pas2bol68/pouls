@@ -21,11 +21,13 @@ const ratio = (a: number, b: number) => (b > 0 ? a / b : null);
 export async function retention(env: Env, game: string, cohortDay: string, n: number, cutoff?: number) {
   const from = dayStart(cohortDay) + n * DAY;
   const to = Math.min(from + DAY, cutoff ?? Infinity);
+  // Walk the sessions of that one day and look each player up by key. The other way round
+  // (per player, search the sessions) reads players × sessions rows: millions a day.
   const row = await env.DB.prepare(
-    `SELECT COUNT(*) AS cohort,
-            SUM(EXISTS (SELECT 1 FROM sessions s WHERE s.game_id = p.game_id AND s.user_hash = p.user_hash
-                        AND s.start_ts >= ?3 AND s.start_ts < ?4)) AS returned
-     FROM players p WHERE p.game_id = ?1 AND p.first_day = ?2`,
+    `SELECT (SELECT COUNT(*) FROM players WHERE game_id = ?1 AND first_day = ?2) AS cohort,
+            (SELECT COUNT(DISTINCT s.user_hash) FROM sessions s INDEXED BY sessions_game_start
+             CROSS JOIN players p ON p.game_id = ?1 AND p.user_hash = s.user_hash
+             WHERE s.game_id = ?1 AND s.start_ts >= ?3 AND s.start_ts < ?4 AND p.first_day = ?2) AS returned`,
   ).bind(game, cohortDay, from, to).first<{ cohort: number; returned: number | null }>();
   const cohort = row?.cohort ?? 0;
   const returned = row?.returned ?? 0;
@@ -36,9 +38,15 @@ export async function retention(env: Env, game: string, cohortDay: string, n: nu
 export async function dayMetrics(env: Env, game: string, day: string, cutoff?: number, now = nowSec()): Promise<DayValues> {
   const from = dayStart(day);
   const to = Math.min(from + DAY, cutoff ?? Infinity, now);
+  // Sessions started that day, then those started before and still running into it.
+  const cols = `user_hash, start_ts, ${SESSION_END_SQL} AS e`;
   const play = await env.DB.prepare(
     `SELECT COUNT(DISTINCT user_hash) AS dau, COALESCE(SUM(MIN(e, ?4) - MAX(start_ts, ?3)), 0) AS secs
-     FROM (SELECT user_hash, start_ts, ${SESSION_END_SQL} AS e FROM sessions WHERE game_id = ?2 AND start_ts < ?4)
+     FROM (SELECT ${cols} FROM sessions INDEXED BY sessions_game_start WHERE game_id = ?2 AND start_ts >= ?3 AND start_ts < ?4
+           UNION ALL
+           SELECT ${cols} FROM sessions INDEXED BY sessions_game_end WHERE game_id = ?2 AND end_ts > ?3 AND start_ts < ?3
+           UNION ALL
+           SELECT ${cols} FROM sessions INDEXED BY sessions_game_end WHERE game_id = ?2 AND end_ts IS NULL AND start_ts < ?3)
      WHERE MIN(e, ?4) - MAX(start_ts, ?3) > 0`,
   ).bind(now, game, from, to).first<{ dau: number; secs: number }>();
   const pay = await env.DB.prepare(

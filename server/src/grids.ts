@@ -104,24 +104,32 @@ function average(rows: GridRow[], weight: (row: GridRow, cell: NonNullable<Cell>
 
 async function heatmap(env: Env, game: string, now: number): Promise<Grid> {
   const since = now - 28 * DAY;
-  const hb = (await env.DB.prepare(
-    "SELECT ts, players FROM heartbeats WHERE game_id = ? AND ts >= ? AND ts < ?",
-  ).bind(game, since, now).all<{ ts: number; players: number }>()).results;
+  const sessions = (await env.DB.prepare(
+    `SELECT start_ts AS s, ${SESSION_END_SQL} AS e FROM sessions WHERE game_id = ?2 AND start_ts >= ?3 AND start_ts < ?1`,
+  ).bind(now, game, since).all<{ s: number; e: number }>()).results;
   const sums = Array.from({ length: 7 }, () => new Array<number>(24).fill(0));
   const seen = Array.from({ length: 7 }, () => new Array<number>(24).fill(0));
   const weekday = (ts: number) => (new Date(ts * 1000).getUTCDay() + 6) % 7;
-  for (const h of hb) sums[weekday(h.ts)][new Date(h.ts * 1000).getUTCHours()] += h.players;
-  if (hb.length) {
-    const first = dayStart(dayOf(Math.min(...hb.map((h) => h.ts))));
-    for (let t = Math.max(first, since - (since % 3600)); t + 3600 <= now + 3600 && t < now; t += 3600) {
+  let first = Infinity;
+  for (const x of sessions) {
+    first = Math.min(first, x.s);
+    const end = Math.min(x.e, now);
+    for (let t = x.s; t < end;) {
+      const next = Math.min(end, t - (t % 3600) + 3600);
+      sums[weekday(t)][new Date(t * 1000).getUTCHours()] += next - t;
+      t = next;
+    }
+  }
+  if (sessions.length) {
+    for (let t = Math.max(dayStart(dayOf(first)), since - (since % 3600)); t < now; t += 3600) {
       seen[weekday(t)][new Date(t * 1000).getUTCHours()]++;
     }
   }
-  // Heartbeats arrive once a minute per server: 60 player-samples per hour = 1 average online player.
+  // 3600 seconds played within an hour = 1 average online player.
   const rows: GridRow[] = WEEKDAYS.map((label, d) => ({
     label,
     size: 0,
-    cells: sums[d].map((s, h) => (seen[d][h] ? { rate: s / 60 / seen[d][h], count: null, partial: false } : null)),
+    cells: sums[d].map((s, h) => (seen[d][h] ? { rate: s / 3600 / seen[d][h], count: null, partial: false } : null)),
   }));
   return { columns: Array.from({ length: 24 }, (_, h) => `${h} h`), rows, average: average(rows, () => 1) };
 }

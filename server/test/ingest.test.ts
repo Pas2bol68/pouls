@@ -61,10 +61,9 @@ describe("ingest", () => {
 
   it("heartbeat refreshes last_seen_ts of open sessions on that server and records the version", async () => {
     await ingest(batch([{ t: "start", u: 8, ts: DAY0 + 100, new: true }]));
-    await ingest(batch([{ t: "hb", ts: DAY0 + 160, players: 3 }], { version: 101 }));
-    await ingest(batch([{ t: "hb", ts: DAY0 + 170, players: 9 }], { server: "srv-2" }));
-    expect(await rows("SELECT last_seen_ts FROM sessions")).toEqual([{ last_seen_ts: DAY0 + 160 }]);
-    expect(await rows("SELECT COUNT(*) AS n FROM heartbeats")).toEqual([{ n: 2 }]);
+    await ingest(batch([{ t: "hb", ts: DAY0 + 300, players: 3 }], { version: 101 }));
+    await ingest(batch([{ t: "hb", ts: DAY0 + 900, players: 9 }], { server: "srv-2" }));
+    expect(await rows("SELECT last_seen_ts FROM sessions")).toEqual([{ last_seen_ts: DAY0 + 300 }]);
     expect(await rows("SELECT place_version FROM versions ORDER BY place_version")).toEqual([{ place_version: 100 }, { place_version: 101 }]);
   });
 
